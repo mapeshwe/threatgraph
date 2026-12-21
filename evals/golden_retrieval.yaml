@@ -1,0 +1,186 @@
+# Golden Retrieval Benchmark (Tier 2 Evals — $0, deterministic, CI-gated).
+# Categories: alias_attribution, mitigations, detections_atlas, targeting_paths, refusal_ambiguity.
+version: "1.0"
+cases:
+  # 1. Alias & Vendor Attribution
+  - id: alias_fancy_bear
+    category: alias_attribution
+    tool: resolve_entity
+    args: { query: "Fancy Bear", entity_types: ["IntrusionSet"] }
+    expect_found: true
+    expected_name_contains: ["APT28"]
+
+  - id: alias_forest_blizzard
+    category: alias_attribution
+    tool: resolve_entity
+    args: { query: "Forest Blizzard", entity_types: ["IntrusionSet"] }
+    expect_found: true
+    expected_name_contains: ["APT28"]
+
+  - id: alias_sednit
+    category: alias_attribution
+    tool: resolve_entity
+    args: { query: "Sednit", entity_types: ["IntrusionSet"] }
+    expect_found: true
+    expected_name_contains: ["APT28"]
+
+  - id: alias_g0007
+    category: alias_attribution
+    tool: resolve_entity
+    args: { query: "G0007", entity_types: ["IntrusionSet"] }
+    expect_found: true
+    expected_name_contains: ["APT28"]
+
+  - id: alias_lazarus_g0032
+    category: alias_attribution
+    tool: resolve_entity
+    args: { query: "G0032", entity_types: ["IntrusionSet"] }
+    expect_found: true
+    expected_name_contains: ["Lazarus"]
+
+  - id: alias_muddywater_g0069
+    category: alias_attribution
+    tool: resolve_entity
+    args: { query: "G0069", entity_types: ["IntrusionSet"] }
+    expect_found: true
+    expected_name_contains: ["MuddyWater"]
+
+  - id: alias_apt28_vendor_microsoft
+    category: alias_attribution
+    tool: get_entity
+    args: { identifier: "APT28", entity_types: ["IntrusionSet"] }
+    expect_found: true
+    expected_name_contains: ["APT28"]
+
+  # 2. Multi-hop Mitigations & Sub-techniques
+  - id: mit_apt28
+    category: mitigations
+    tool: get_actor_mitigations
+    args: { identifier: "APT28", limit: 10 }
+    expect_found: true
+    expected_name_contains: ["M1017", "M1026", "M1018"]
+
+  - id: mit_lazarus
+    category: mitigations
+    tool: get_actor_mitigations
+    args: { identifier: "Lazarus Group", limit: 10 }
+    expect_found: true
+    expected_name_contains: ["M1018", "M1031"]
+
+  - id: mit_muddywater
+    category: mitigations
+    tool: get_actor_mitigations
+    args: { identifier: "MuddyWater", limit: 10 }
+    expect_found: true
+    expected_name_contains: ["M1038"]
+
+  - id: mit_sandworm
+    category: mitigations
+    tool: get_actor_mitigations
+    args: { identifier: "Sandworm Team", limit: 10 }
+    expect_found: true
+    expected_name_contains: ["M1018", "M1047"]
+
+  # 3. Detections, ATLAS & Coverage Gaps
+  - id: det_t1059_001_windows
+    category: detections_atlas
+    tool: get_detections
+    args: { identifier: "T1059.001", platform: "windows", min_severity: "high", limit: 10 }
+    expect_found: true
+
+  - id: det_apt28_windows
+    category: detections_atlas
+    tool: get_detections
+    args: { identifier: "APT28", platform: "windows", min_severity: "high", limit: 10 }
+    expect_found: true
+
+  - id: det_atlas_prompt_injection
+    category: detections_atlas
+    tool: get_detections
+    args: { identifier: "AML.T0051", limit: 10 }
+    expect_found: true
+
+  - id: gap_lazarus
+    category: detections_atlas
+    tool: get_coverage_gaps
+    args: { identifier: "Lazarus Group", include_pre_attack: false, limit: 25 }
+    expect_found: true
+
+  - id: search_powershell
+    category: detections_atlas
+    tool: hybrid_search
+    args: { query: "PowerShell", entity_types: ["AttackPattern"], limit: 10 }
+    expect_found: true
+    expected_name_contains: ["T1059.001"]
+
+  - id: semantic_lsass_dumping
+    category: detections_atlas
+    tool: hybrid_search
+    args: { query: "dumping passwords and credentials from lsass memory", entity_types: ["AttackPattern"], limit: 10 }
+    expect_found: true
+    expected_name_contains: ["T1003"]
+
+  - id: semantic_prompt_injection_ai
+    category: detections_atlas
+    tool: hybrid_search
+    args: { query: "craft malicious prompts to make an LLM act in unintended ways", entity_types: ["AttackPattern"], limit: 10 }
+    expect_found: true
+    expected_name_contains: ["AML.T0051"]
+
+  # 4. Targeting, Origin & Paths
+  - id: tgt_ru_gov
+    category: targeting_paths
+    tool: get_targeting
+    args: { origin_iso: "RU", target_sector: "Government", limit: 25 }
+    expect_found: true
+    expected_name_contains: ["APT28"]
+
+  - id: tgt_cn
+    category: targeting_paths
+    tool: get_targeting
+    args: { origin_iso: "CN", limit: 25 }
+    expect_found: true
+
+  - id: path_zebrocy_apt28
+    category: targeting_paths
+    tool: find_paths
+    args: { src: "Zebrocy - S0251", dest: "APT28", max_hops: 4 }
+    expect_found: true
+
+  - id: rel_apt28_uses
+    category: targeting_paths
+    tool: get_relationships
+    args: { identifier: "APT28", rel_types: ["USES"], direction: "out", limit: 25 }
+    expect_found: true
+
+  # 5. Refusal & Ambiguity (must NOT hallucinate)
+  - id: refuse_fake_actor
+    category: refusal_ambiguity
+    tool: resolve_entity
+    args: { query: "APT-9999" }
+    expect_found: false
+
+  - id: refuse_live_ip
+    category: refusal_ambiguity
+    tool: resolve_entity
+    args: { query: "192.0.2.254" }
+    expect_found: false
+
+  - id: refuse_fake_targeting
+    category: refusal_ambiguity
+    tool: get_targeting
+    args: { origin_iso: "ZZ" }
+    expect_found: false
+
+  - id: refuse_fake_mitigations
+    category: refusal_ambiguity
+    tool: get_actor_mitigations
+    args: { identifier: "NonExistentGroupXYZ" }
+    expect_found: false
+
+  - id: ambig_sofacy_all_types
+    category: refusal_ambiguity
+    tool: resolve_entity
+    args: { query: "sofacy" }
+    expect_found: true
+    expect_ambiguous: true

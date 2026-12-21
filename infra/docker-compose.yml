@@ -1,0 +1,27 @@
+# Local Neo4j 5 Community instance for threatgraph.
+# Start: docker compose --env-file .env -f infra/docker-compose.yml up -d
+# Browser: http://127.0.0.1:7474
+services:
+  neo4j:
+    image: neo4j:5.26-community
+    container_name: threatgraph-neo4j
+    ports:
+      - "127.0.0.1:7474:7474"
+      - "127.0.0.1:7687:7687"
+    environment:
+      NEO4J_AUTH: "${NEO4J_USER}/${NEO4J_PASSWORD}"
+      NEO4J_PLUGINS: '["apoc"]'
+      NEO4J_server_memory_heap_initial__size: 1G
+      NEO4J_server_memory_heap_max__size: 2G
+      NEO4J_server_memory_pagecache_size: 1G
+    volumes:
+      - neo4j-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:7474 >/dev/null || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+volumes:
+  neo4j-data:
