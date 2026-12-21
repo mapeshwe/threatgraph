@@ -95,7 +95,39 @@ Add this to your MCP client config (using absolute paths):
 }
 ```
 
-Once connected, try the copy-pasteable prompts in [docs/demo.md](docs/demo.md).
+Once connected, try the copy-pasteable prompts below — or open [docs/demo.md](docs/demo.md) for all **8 full SOC playbooks** and Neo4j Browser Cypher queries.
+
+---
+
+## SOC Prompts to Try
+
+| SOC Workflow | Copy-Pasteable Prompt | Tools & Value |
+|---|---|---|
+| **3 AM Alert Triage** | *"We got an alert for credential dumping against LSASS memory via `comsvcs.dll`. Use `hybrid_search` to find the technique, malware, and detections, list high-severity Windows rules, and show explicit (`explicit_only=true`) `USES` edges with `ENT:`/`EDGE:` IDs."* | `hybrid_search`, `get_detections`, `get_relationships` — fuses BM25 + vector + exact lookup with grounded citations. |
+| **CISO Exposure Brief** | *"Which intrusion sets originate from `KP` and target `Financial` in `US`? For **Lazarus Group** (`G0032`), rank the top 10 mitigations (with sub-technique roll-ups) and list post-initial-access Windows coverage gaps."* | `get_targeting`, `get_actor_mitigations`, `get_coverage_gaps` — finds *missing* detections (impossible in plain RAG). |
+| **Multi-Vendor Attribution** | *"Resolve `'Forest Blizzard'`, `'Fancy Bear'`, and `'Sednit'`. Show vendor-coined aliases and `SAME_AS` links, then compare `USES`/`TARGETS` with `explicit_only=true` vs. `explicit_only=false`."* | `resolve_entity`, `get_entity`, `get_relationships` — separates raw facts from OpenCTI-inferred edges. |
+| **Emergency KEV Triage** | *"Look up **CVE-2022-38028**. Show connected actors, malware, and detections, and run `find_paths` (up to 4 hops) from **APT28** to that CVE with per-hop provenance."* | `get_relationships`, `find_paths` — traces live CISA KEV vulns to actors and hunt rules. |
+| **Trust & Safety Gate** | *"Resolve **Shadow** without specifying a type, then tell me what the graph knows about **PhantomVortex-999**."* | `resolve_entity` — proves ambiguity gating (`ambiguous: true`) and clean refusal (`found: false`). |
+
+---
+
+## Deploying on AWS EC2 (`t3.large`)
+
+The steps above work as-is on a **`t3.large` (2 vCPUs, 8 GB RAM)** at the default `--circl-limit 25` demo scope (~4.5–5.5 GB peak RAM). On a fresh **Ubuntu 24.04 LTS** instance:
+
+- **Disk:** Use at least a **30 GB `gp3`** EBS volume (Ubuntu's default 8 GB root volume is too small for Docker + Neo4j + `misp-galaxy` + PyTorch).
+- **Security Group:** Allow SSH (`22`) from your IP only; keep `7474` and `7687` closed publicly.
+- **Bootstrap:**
+  ```bash
+  sudo fallocate -l 4G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile
+  sudo apt-get update && sudo apt-get install -y docker.io docker-compose-v2 git
+  sudo usermod -aG docker $USER && newgrp docker
+  curl -LsSf https://astral.sh/uv/install.sh | sh
+  ```
+- **Access Neo4j Browser / MCP over SSH tunnel:**
+  ```bash
+  ssh -L 7474:127.0.0.1:7474 -L 7687:127.0.0.1:7687 ubuntu@<EC2_PUBLIC_IP>
+  ```
 
 ---
 
