@@ -2,6 +2,7 @@
 
 OpenCTI-aligned, Neo4j-backed grounded threat-intelligence knowledge graph for SOC and CTI analysts.
 
+- Complete layman guide (Chapters 1–5, ASCII diagrams): [docs/chapters/README.md](docs/chapters/README.md)
 - Data modeling & ingestion guide: [docs/data-modeling-and-ingestion.md](docs/data-modeling-and-ingestion.md)
 - Demo prompts & Neo4j Browser queries: [docs/demo.md](docs/demo.md)
 
